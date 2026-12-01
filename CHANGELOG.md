@@ -3,6 +3,14 @@
 All notable changes to AnyScan. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); each
 version is a tag in this repository.
 
+## [Unreleased]
+
+### Changed
+
+- The EDIH-DIGIMAT, EU and Ministry of Industry and Trade logos and the funding text, to the 2026 logolink: the
+  window's funding band and the README's Funding section show the logolink's logo row (the official file, unchanged,
+  in its order: EDIH-DIGIMAT, EU, Ministry), and the funding text adds the Ministry's co-financing.
+
 ## [1.1] - 2026-11-27
 
 AnyScan works as in 1.0: the application, its models, its configuration and its records are unchanged.
@@ -53,5 +61,6 @@ First public release.
   so every commit from 2026-10-03 on, when the poster was first committed, has a new hash. The repository was not
   deleted, and no GitHub Support request was made.
 
+[Unreleased]: https://github.com/rparak/AnyScan/compare/v1.1...HEAD
 [1.1]: https://github.com/rparak/AnyScan/compare/v1.0...v1.1
 [1.0]: https://github.com/rparak/AnyScan/releases/tag/v1.0
