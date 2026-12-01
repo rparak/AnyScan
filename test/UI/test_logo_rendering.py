@@ -110,7 +110,8 @@ def _Pixels(image: QImage) -> np.ndarray:
 
 def _Drawn_And_Direct(window: QWidget, widget: QWidget, rect: QRect, name: str, opacity: float = 1.0,
                       mark_right: tp.Optional[float] = None,
-                      ground: tp.Optional[str] = None, thin_px: float = CONST_THIN_PX) -> tp.Tuple[np.ndarray, np.ndarray]:
+                      ground: tp.Optional[str] = None, thin_px: float = CONST_THIN_PX,
+                      view: tp.Optional[tp.Tuple[float, float, float, float]] = None) -> tp.Tuple[np.ndarray, np.ndarray]:
     """
     Description:
         A region of a shown widget as the window draws it, and the SVG asset rendered directly into an image of the same
@@ -125,6 +126,8 @@ def _Drawn_And_Direct(window: QWidget, widget: QWidget, rect: QRect, name: str, 
         (6) mark_right [float]: For a logo grid-fitted at DPR 1, its mark's right edge (viewBox units); None otherwise.
         (7) ground [string]: The ground colour, as '#rrggbb'; None reads it from the widget's top-right corner.
         (8) thin_px [float]: Grid_Fit's thin-gap threshold the widget fits the mark with, in px.
+        (9) view [Tuple<float> 1x4]: For a logo shown through a window on its file, the window (x, y, width, height)
+                                     in the file's units; None draws the whole file.
 
     Returns:
         (1) parameter [Tuple<Matrix, Matrix>]: (drawn, direct) RGB pixels.
@@ -141,6 +144,8 @@ def _Drawn_And_Direct(window: QWidget, widget: QWidget, rect: QRect, name: str, 
     painter = QPainter(image)
     painter.setOpacity(opacity)
     renderer = QSvgRenderer(os.path.join(Style.CONST_ASSETS, name))
+    if view is not None:
+        renderer.setViewBox(QRectF(*view))
     box = renderer.viewBoxF()
     if mark_right is not None and grab.devicePixelRatio() == 1.0:
         with open(os.path.join(Style.CONST_ASSETS, name), 'r', encoding='utf-8') as handle:
@@ -223,18 +228,22 @@ def test_at_1x_the_header_marks_have_no_half_covered_pixel(qt_app, window) -> No
 def test_the_funding_bands_logos_are_rendered_as_vectors_at_their_size(window) -> None:
     """
     Description:
-        Each of the funding band's three logos, traced SVGs, is its SVG rendered directly at its device size on the
-        band's purple, within CONST_TOLERANCE.
+        The funding band's logo row is the official logolink file rendered directly at its device size on the band's
+        purple, seen through the band's window on the file (Funding_Row_Cls.LOGO_ROW), within CONST_TOLERANCE; drawn
+        whole, without the window, the file is not what the band shows.
     """
 
     band = window.findChild(Widgets.Funding_Row_Cls)
     logos = [w for w in band.findChildren(Widgets.Svg_Image_Cls)]
-    names = [name for name, _ in Widgets.Funding_Row_Cls.LOGOS if name is not None]
-    assert len(logos) == len(names) == 3
-    for widget, name in zip(sorted(logos, key=lambda w: w.mapTo(band, QPoint(0, 0)).x()), names):
-        drawn, direct = _Drawn_And_Direct(window, widget, QRect(0, 0, widget.width(), widget.height()), name,
-                                          ground=Style.CONST_BAND)
+    names = [name for name, _ in Widgets.Funding_Row_Cls.LOGOS]
+    assert len(logos) == len(names) == 1
+    for widget, name in zip(logos, names):
+        rect = QRect(0, 0, widget.width(), widget.height())
+        drawn, direct = _Drawn_And_Direct(window, widget, rect, name, ground=Style.CONST_BAND,
+                                          view=Widgets.Funding_Row_Cls.LOGO_ROW)
         assert np.abs(drawn - direct).max() <= CONST_TOLERANCE, name
+        _, whole = _Drawn_And_Direct(window, widget, rect, name, ground=Style.CONST_BAND)
+        assert np.abs(drawn - whole).max() > 100, 'the band shows the whole file'
 
 
 def test_no_logo_is_a_pixmap(window) -> None:

@@ -535,7 +535,7 @@ you reuse AnyScan. In plain words, not legal advice:
 | Gemma 4 E4B, 4-bit MLX conversion | describing each object | Apache-2.0 | [base model](https://huggingface.co/google/gemma-4-E4B-it), [licence](https://ai.google.dev/gemma/docs/gemma_4_license) |
 | DINOv2 base | recognising the catalogued part | Apache-2.0 | [model](https://huggingface.co/facebook/dinov2-base) |
 | Public Sans, JetBrains Mono (`App/assets/fonts/`) | the window's typefaces, and Public Sans embedded in the architecture figure | SIL Open Font License 1.1, beside the files | [Public Sans](https://github.com/uswds/public-sans), [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) |
-| JIC Smart Factory, EDIH-DIGIMAT, Ministry and EU logos | the header, the headline and the funding band | their owners' usage rules, not a licence | — |
+| JIC Smart Factory logo and the EDIH-DIGIMAT logolink (the EDIH-DIGIMAT, EU and Ministry logos) | the header, the headline and the funding band | their owners' usage rules, not a licence | — |
 
 Gemma 4 E4B and DINOv2 base are under the Apache License 2.0, Public Sans and JetBrains Mono under the SIL Open Font
 License 1.1. `google/gemma-4-E4B-it` is tagged `apache-2.0` at `fee6332`, the revision the weights were converted
@@ -568,10 +568,10 @@ If you use AnyScan, please cite it. GitHub's *Cite this repository* reads the sa
 Developed within internal research at JIC Smart Factory as a demonstrator through which the EDIH-DIGIMAT
 project shows small and medium-sized enterprises (SMEs) how AI-based visual inspection can work on their own parts.
 
-![EDIH-DIGIMAT, Ministry of Industry and Trade of the Czech Republic, Funded by the European Union](images/anyscan-funding.svg)
+![EDIH-DIGIMAT, Funded by the European Union, Ministry of Industry and Trade of the Czech Republic](images/anyscan-funding.svg)
 
-**Figure 11:** The project's, the Ministry's and the EU's logos, generated with Figure 5.
+**Figure 11:** The project's, the EU's and the Ministry's logos, generated with Figure 5.
 
-Funded by the European Union. Views and opinions expressed are however those of the author(s) only and do not
-necessarily reflect those of the European Union or European Commission. Neither the European Union nor the granting
-authority can be held responsible for them.
+Funded by the European Union. Views and opinions expressed are however those of the author(s) only and do not necessarily
+reflect those of the European Union or the European Commission. Neither the European Union nor the granting authority can
+be held responsible for them. The project is co-financed by the Ministry of Industry and Trade of the Czech Republic.

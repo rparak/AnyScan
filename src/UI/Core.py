@@ -133,7 +133,7 @@ class AnyScan_Window_Cls(QMainWindow):
     # The switch keys mapped to their stack index.
     CONST_VIEW_INDEX = {'live': 0, 'trends': 1, 'history': 2, 'log': 3}
     # The top bar's brand group — the AnyScan logo, a divider, the JIC mark — is spaced this far apart,
-    # measured from ink to divider and from divider to ink: the funding band's gap around its divider.
+    # measured from ink to divider and from divider to ink.
     #   Unit [px]
     CONST_BRAND_GAP = Style.CONST_MARK_GAP
     # The JIC Smart Factory logo right of the divider: the purple horizontal lockup (the grey one is for dark

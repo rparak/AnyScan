@@ -49,7 +49,7 @@ import Parameters.Theme as Theme
 # Custom Lib.: AnyScan UI — the type scale and the font fallbacks the console uses
 #   ../UI/Utilities/Style
 import UI.Utilities.Style as Style
-# Custom Lib.: AnyScan UI — the console's funding band, whose logos and disclaimer the diagram repeats
+# Custom Lib.: AnyScan UI — the console's funding band, whose logo row the README's funding row repeats
 #   ../UI/Widgets
 from UI.Widgets import Funding_Row_Cls
 # Custom Lib.: AnyScan UI — the band's pixel motif and the pixel icons the application draws too (Qt-free)
@@ -72,7 +72,7 @@ Description:
     detail. Each card carries a pixel icon from the application's own set
     (UI.Utilities.Pixel_Motif.CONST_PIXEL_ICONS), so the figure and the console never draw two versions of one
     icon. The funding band is not part of it: the README's Funding section shows it (images/anyscan-funding.svg,
-    written here too) with the EU disclaimer as text.
+    written here too) with the logolink's funding text as text.
 
     Regenerating is the way to change it; the SVG is never edited by hand. Every colour comes
     from a Parameters/Theme.py token and every size from the console's type scale, so the
@@ -150,11 +150,9 @@ CONST_FONT_SLOT = '/* font-face */'
 # The embedded font data, as the generator writes it and as Without_Font_Data masks it.
 #   Unit [re.Pattern]
 CONST_FONT_DATA = re.compile(r'(data:font/woff;base64,)[A-Za-z0-9+/=]+')
-# What each band logo is, for screen readers.
-#   Unit [Dictionary<string, string>]
-CONST_BAND_LABELS = {'edih-digimat-white.svg': 'EDIH-DIGIMAT',
-                     'partner-ministry-white.svg': 'Ministry of Industry and Trade of the Czech Republic',
-                     'funder-eu-white.svg': 'Funded by the European Union'}
+# What the band's logo row shows, in the logolink's order, for screen readers.
+#   Unit [string]
+CONST_BAND_LABEL = 'EDIH-DIGIMAT, Funded by the European Union, Ministry of Industry and Trade of the Czech Republic'
 # The console's type scale (Style.CONST_TYPE_SCALE, in points) at 1.55x, so the smallest step the diagram uses
 # (S[2], 17.8 units: the group tags, the verdicts and their kinds, the view buttons, the notes) renders at 13 px
 # or more at the README's 880 px (the owner, 2026-11-26), and a card's words (S[3], 19.4) at 14.2 px.
@@ -1019,13 +1017,44 @@ def Draw_Headline(logo_svg: str, dark: bool) -> str:
 CONST_FUNDING_WIDTH = 1000
 
 
+def Logolink_Row(path: str) -> str:
+    """
+    Description:
+        The markup of the logolink's logo row, as the file holds it: the file's style rule (the White file's one
+        fill) and its second top-level group, the three logos, each character as delivered. The first group, the
+        funding text outlined as paths, is left out: the README carries the text as text.
+
+    Args:
+        (1) path [string]: The logolink's SVG file.
+
+    Returns:
+        (1) parameter [string]: The <defs> element and the logo row's <g> element.
+    """
+
+    with open(path, 'r', encoding='utf-8') as handle:
+        svg = handle.read()
+    defs = re.search(r'<defs>.*?</defs>', svg, flags=re.S).group(0)
+    groups, depth, start = [], 0, 0
+    for match in re.finditer(r'<g>|</g>', svg):
+        if match.group(0) == '<g>':
+            start, depth = (match.start(), 1) if depth == 0 else (start, depth + 1)
+        else:
+            depth -= 1
+            if depth == 0:
+                groups.append(svg[start:match.end()])
+    # The file is two groups: the text's paths, then the logo row.
+    assert len(groups) == 2 and depth == 0, len(groups)
+    return defs + groups[1]
+
+
 def Draw_Funding_Band() -> str:
     """
     Description:
         The README's funding logo row: the console's funding band (UI.Widgets.Funding_Row_Cls) as an SVG, its own
-        purple ground, so it reads the same on GitHub's light and dark themes. The same logos, heights, order, rule,
-        clear space and pixel motif as the window's band, at CONST_FUNDING_WIDTH; the logos inlined, so the file is
-        self-contained.
+        purple ground, so it reads the same on GitHub's light and dark themes. The same logo row of the official
+        logolink, at the same height, with the same clear space and pixel motif as the window's band, at
+        CONST_FUNDING_WIDTH; the row's markup inlined as the file holds it and seen through the band's window
+        (Funding_Row_Cls.LOGO_ROW), so the file is self-contained.
 
     Returns:
         (1) parameter [string]: The SVG document.
@@ -1033,38 +1062,23 @@ def Draw_Funding_Band() -> str:
 
     B, T = Funding_Row_Cls, Theme
     width, height = CONST_FUNDING_WIDTH, B.MOTIF_ROWS * B.MOTIF_CELL
-    tallest = max(h for _, h in B.LOGOS)
-    row = []
-    for name, h in B.LOGOS:
-        if name is None:
-            row.append((None, 1.0, B.DIVIDER_SHARE * tallest))
-            continue
-        w, h_box = Svg_Size(os.path.join(CONST_ASSETS_FOLDER, name))
-        row.append((name, h * w / h_box, h))
-    x = (width - sum(w for _, w, _ in row) - Style.CONST_MARK_GAP * (len(row) - 1)) / 2
-    logos, keep_out = [], []
-    for name, w, h in row:
-        y = round((height - h) / 2, 1)
-        if name is None:
-            logos.append('<line x1="%g" y1="%g" x2="%g" y2="%g" stroke="%s" stroke-opacity="%g" stroke-width="1"/>'
-                         % (round(x + 0.5, 1), y, round(x + 0.5, 1), round(y + h, 1), T.CONST_BAND_LINE,
-                            T.CONST_BAND_LINE_ALPHA))
-        else:
-            logos.append(Svg_Body(os.path.join(CONST_ASSETS_FOLDER, name)).replace(
-                '<svg ', '<svg x="%g" y="%g" width="%g" height="%g" role="img" aria-label="%s" '
-                % (round(x, 1), y, round(w, 1), h, escape(CONST_BAND_LABELS[name])), 1))
-            keep_out.append((x - B.CLEAR_SPACE, x + w + B.CLEAR_SPACE))
-        x += w + Style.CONST_MARK_GAP
+    (name, h), = B.LOGOS
+    row_x, row_y, row_w, row_h = B.LOGO_ROW
+    w = h * row_w / row_h
+    x, y = (width - w) / 2, round((height - h) / 2, 1)
+    logo = ('<svg x="%g" y="%g" width="%g" height="%g" viewBox="%g %g %g %g" role="img" aria-label="%s">%s</svg>'
+            % (round(x, 1), y, round(w, 1), h, row_x, row_y, row_w, row_h, escape(CONST_BAND_LABEL),
+               Logolink_Row(os.path.join(CONST_ASSETS_FOLDER, name))))
+    keep_out = [(x - B.CLEAR_SPACE, x + w + B.CLEAR_SPACE)]
     lines = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" role="img" '
-             'aria-label="EDIH-DIGIMAT, Ministry of Industry and Trade of the Czech Republic, Funded by the European '
-             'Union">' % (width, height, width, height),
+             'aria-label="%s">' % (width, height, width, height, escape(CONST_BAND_LABEL)),
              '<!-- Generated by Example/UI/architecture_diagram.py from the console\'s funding band; do not edit. -->',
              '<rect width="%d" height="%d" fill="%s"/>' % (width, height, T.CONST_BAND)]
     for cx, cy, strong in Motif_Cells(width, height, B.MOTIF_CELL, B.MOTIF_FILL, B.MOTIF_REACH, B.MOTIF_STRONG,
                                       keep_out):
         lines.append('<rect x="%d" y="%d" width="%d" height="%d" fill="%s" fill-opacity="%g"/>'
                      % (cx, cy, B.MOTIF_CELL, B.MOTIF_CELL, T.CONST_BAND_LINE, B.MOTIF_ALPHA[1 if strong else 0]))
-    return '\n'.join(lines + logos + ['</svg>']) + '\n'
+    return '\n'.join(lines + [logo, '</svg>']) + '\n'
 
 
 def main():

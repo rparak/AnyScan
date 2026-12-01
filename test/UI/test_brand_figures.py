@@ -104,9 +104,10 @@ CONST_JIC = os.path.join(CONST_ROOT, 'App', 'assets', 'jic-smart-factory.svg')
 CONST_TEXT_LEFT_UNITS = 152.0
 CONST_LINE_SPLIT_UNITS = 107.5
 CONST_ASSETS = os.path.join(CONST_ROOT, 'App', 'assets')
-# The traced SVG logos of the console's funding band, which the README's funding row inlines and the diagram does not.
+# The official logolink of the console's funding band, whose logo row the README's funding row inlines and the diagram
+# does not.
 #   Unit [List<string>]
-CONST_EMBEDDED_MARKS = [name for name, _ in Funding_Row_Cls.LOGOS if name is not None]
+CONST_EMBEDDED_MARKS = [name for name, _ in Funding_Row_Cls.LOGOS]
 # The marker comments around the inline logos in the diagram: the AnyScan logo and the JIC Smart Factory logo.
 #   Unit [string]
 CONST_LOGO_BEGIN = '<!-- logo:begin -->'
@@ -420,10 +421,10 @@ def test_the_diagram_is_self_contained_and_carries_its_two_logos() -> None:
     assert _Read(CONST_LOGO).strip() in diagram, 'the AnyScan logo is not inlined'
     jic = re.sub(r'<\?xml[^>]*>\s*', '', _Read(CONST_JIC)).strip()
     assert jic.split('<svg ', 1)[1] in diagram, 'the JIC Smart Factory logo is not inlined'
+    assert len(CONST_EMBEDDED_MARKS) == 1
     for name in CONST_EMBEDDED_MARKS:
-        with open(os.path.join(CONST_ASSETS, name), 'r', encoding='utf-8') as handle:
-            outline = re.search(r' d="([^"]+)"', handle.read()).group(1)
-        assert outline not in diagram, '%s is still in the diagram' % name
+        for outline in _Logolink_Outlines(name):
+            assert outline not in diagram, '%s is still in the diagram' % name
     assert 'funding-band' not in diagram and Funding_Row_Cls.DISCLAIMER.split('.')[1] not in diagram, \
         'the diagram still draws the funding band'
 
@@ -565,6 +566,26 @@ def test_the_diagram_icons_are_twelve_by_twelve_pixel_grids() -> None:
         assert any('#' in row for row in grid), name
 
 
+def _Logolink_Outlines(name: str) -> tp.Tuple[str, str]:
+    """
+    Description:
+        One outline of each of the logolink's two groups: the first path of the funding text (the file's first
+        group) and the first path of the logo row (its second group).
+
+    Args:
+        (1) name [string]: The logolink's file in App/assets.
+
+    Returns:
+        (1) parameter [Tuple<string> 1x2]: (a text path's data, a logo path's data).
+    """
+
+    svg = _Read(os.path.join(CONST_ASSETS, name))
+    row = _Generator().Logolink_Row(os.path.join(CONST_ASSETS, name))
+    text, logo = re.search(r' d="([^"]+)"', svg).group(1), re.search(r' d="([^"]+)"', row).group(1)
+    assert text != logo and text not in row and svg.index(text) < svg.index(logo)
+    return text, logo
+
+
 def _Generated_Funding() -> str:
     """
     Description:
@@ -581,8 +602,9 @@ def test_the_readme_funding_row_is_the_generators_and_self_contained() -> None:
     """
     Description:
         images/anyscan-funding.svg is the generator's output (never hand-edited), draws its own purple ground (so it
-        reads on GitHub's light and dark themes), fetches nothing, and inlines the three band logos' outlines; the
-        README shows it in its Funding section, above the EU disclaimer.
+        reads on GitHub's light and dark themes), fetches nothing, and inlines the logolink's logo row as the file
+        holds it, seen through the band's window at the band's height, without the logolink's outlined text and
+        with no rule among the logos; the README shows it in its Funding section, above the funding text.
     """
 
     funding = _Generated_Funding()
@@ -591,9 +613,16 @@ def test_the_readme_funding_row_is_the_generators_and_self_contained() -> None:
     assert '<rect width="1000" height="90" fill="%s"/>' % Theme.CONST_BAND in funding
     references = CONST_HREF.findall(funding) + CONST_URL.findall(funding)
     assert [r for r in references if not r.startswith(('#', 'data:'))] == []
-    for name in CONST_EMBEDDED_MARKS:
-        outline = re.search(r' d="([^"]+)"', _Read(os.path.join(CONST_ASSETS, name))).group(1)
-        assert outline in funding, '%s is not inlined' % name
+    (name, height), = Funding_Row_Cls.LOGOS
+    row = _Generator().Logolink_Row(os.path.join(CONST_ASSETS, name))
+    assert row in funding, 'the logo row is not inlined'
+    assert row[row.index('<g>'):] in _Read(os.path.join(CONST_ASSETS, name)), 'the logo row is not as delivered'
+    text, logo = _Logolink_Outlines(name)
+    assert logo in funding and text not in funding, 'the outlined funding text is in the figure'
+    assert ' height="%d" viewBox="%g %g %g %g" ' % ((height,) + Funding_Row_Cls.LOGO_ROW) in funding
+    assert '<line ' not in funding, 'a rule among the logos'
+    label = 'aria-label="EDIH-DIGIMAT, Funded by the European Union, Ministry of Industry and Trade of the Czech Republic"'
+    assert funding.count(label) == 2
     readme = _Read(CONST_README)
     section = readme[readme.index('## Funding'):]
     assert section.index('(images/anyscan-funding.svg)') < section.index(' '.join(Funding_Row_Cls.DISCLAIMER.split()[:6]))

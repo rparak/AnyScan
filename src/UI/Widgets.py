@@ -2276,9 +2276,13 @@ class Svg_Image_Cls(QWidget):
         widget paints: it lands on the device pixels it is drawn on at any device pixel ratio, and is never a raster
         scaled to fit. On a 1x display its
         mark, every shape left of mark_right, is grid-fitted to whole pixels (Svg_Renderer_For).
+
+        With a window, only that rectangle of the file is shown, at the height, the file itself unchanged (the
+        renderer's view box is the window); nothing is grid-fitted then, whatever mark_right is.
     """
 
-    def __init__(self, name: str, height: int, mark_right: float, parent: tp.Optional[QWidget] = None) -> None:
+    def __init__(self, name: str, height: int, mark_right: float, parent: tp.Optional[QWidget] = None,
+                 window: tp.Optional[tp.Tuple[float, float, float, float]] = None) -> None:
         super().__init__(parent)
         self.setObjectName('svgImage')
 
@@ -2287,6 +2291,9 @@ class Svg_Image_Cls(QWidget):
         self.__mark_right = mark_right
         self.__fitted = {}
         self.__renderer = QSvgRenderer(self.__path)
+        self.__window = window is not None
+        if window is not None:
+            self.__renderer.setViewBox(QRectF(*window))
         box = self.__renderer.viewBoxF()
         self.__rect = QRectF(0.0, 0.0, height * box.width() / box.height() if box.height() else 0.0, float(height))
         self.setFixedSize(int(math.ceil(self.__rect.width())), height)
@@ -2300,6 +2307,9 @@ class Svg_Image_Cls(QWidget):
             (1) painter [QPainter(object)]: A painter on the widget or on a pixmap of its size.
         """
 
+        if self.__window:
+            self.__renderer.render(painter, self.__rect)
+            return
         Svg_Renderer_For(painter, self.__path, self.__renderer, self.__rect.height(), self.__mark_right,
                          self.__fitted).render(painter, self.__rect)
 
@@ -2411,37 +2421,40 @@ class Logo_Lockup_Cls(QWidget):
 class Funding_Row_Cls(Card_Cls):
     """
     Description:
-        The project and funding obligation, as part of the product: a solid purple band with its logos centred as one
-        group, the EDIH-DIGIMAT wordmark, a faint vertical rule, and the Ministry of Industry and Trade's logo with the
-        EU emblem and "Funded by the European Union". The logos are solid white SVGs traced
-        from the white PNGs (no official vector files exist),
-        rendered as vectors at paint time; the Ministry's lion is white without its field, as Czech ministries
-        show their logo on dark grounds. The EU emblem is as tall as the Ministry's logo, so it is at least the size of
-        the biggest other logo, as the EU's visibility rules ask. The rest of the band carries the brand's pixel motif
-        (UI.Utilities.Pixel_Motif), white squares at a low opacity, decorative only, clustered at the band's two ends;
-        no square comes within the EU emblem's protection area of any logo (CLEAR_SPACE). The EU disclaimer is not in
-        the window's band: the README and the architecture diagram's band carry it (DISCLAIMER).
+        The project and funding obligation, as part of the product: a solid purple band with the logo row of the
+        EDIH-DIGIMAT logolink (2026) centred in it: the EDIH-DIGIMAT wordmark, the EU emblem with "Funded by the
+        European Union", and the Ministry of Industry and Trade's logo, in the logolink's order, sizes and spacing.
+        The file is the official White logolink as delivered, unchanged (LOGOS); the band shows its logo row through
+        a window (LOGO_ROW), rendered as vectors at paint time, and nothing is drawn between its logos. In the
+        logolink the EU emblem is as tall as the Ministry's logo and taller than the wordmark, so it is at least the
+        size of the biggest other logo, as the EU's visibility rules ask. The rest of the band carries the brand's
+        pixel motif (UI.Utilities.Pixel_Motif), white squares at a low opacity, decorative only, clustered at the
+        band's two ends; no square comes within the EU emblem's protection area of the row (CLEAR_SPACE). The
+        logolink's funding text is not in the window's band: the README carries it, as text (DISCLAIMER).
     """
 
+    # The official White logolink, as delivered, and the height its logo row is drawn at: the EU emblem's and the
+    # Ministry's logo's height (they span the row), the wordmark 29 px.
+    #   Unit [string], [px]
     LOGOS = [
-        ('edih-digimat-white.svg', 24),
-        (None, 0),                       # hairline divider
-        ('partner-ministry-white.svg', 46),
-        ('funder-eu-white.svg', 46),
+        ('edih-digimat-logolink-2026-white.svg', 46),
     ]
+    # The logolink's logo row, in the file's units (the file is 595.28 x 127.56): the ink of its three logos, measured
+    # on the file rendered at 20 px per unit. The funding text, outlined under it (from y 72.95), lies outside.
+    #   Unit [Tuple<float> 1x4] (x, y, width, height)
+    LOGO_ROW = (53.65, 27.30, 487.95, 29.30)
 
-    # The EU disclaimer, word for word, as the architecture diagram's band and the README carry it.
+    # The logolink's funding text, word for word, as the README carries it: the EU disclaimer and the Ministry's
+    # co-financing.
     #   Unit [string]
     DISCLAIMER = (
         'Funded by the European Union. Views and opinions expressed are however those '
         'of the author(s) only and do not necessarily reflect those of the European '
-        'Union or European Commission. Neither the European Union nor the granting '
-        'authority can be held responsible for them.'
+        'Union or the European Commission. Neither the European Union nor the granting '
+        'authority can be held responsible for them. The project is co-financed by the '
+        'Ministry of Industry and Trade of the Czech Republic.'
     )
 
-    # The vertical rule's length, as a share of the tallest logo.
-    #   Unit [ratio]
-    DIVIDER_SHARE = 0.75
     # The clear space kept free of squares around every logo: at least the EU emblem's protection area, half the flag's
     # height ("The use of the EU emblem in the context of EU programmes 2021-2027", Protection area), the flag as tall
     # as the EU logo: 23 px at 46 px; the 28 px set for the earlier 56 px emblem is kept.
@@ -2467,19 +2480,13 @@ class Funding_Row_Cls(Card_Cls):
         # The band is six motif cells tall, whatever the logos' heights; they are centred in it.
         self.setFixedHeight(self.MOTIF_ROWS * self.MOTIF_CELL)
         self.box.setContentsMargins(16, 0, 16, 0)
-        line = Style.Token_Css(Style.CONST_BAND_LINE, Style.CONST_BAND_LINE_ALPHA)
-        rule = int(round(self.DIVIDER_SHARE * max(height for _, height in self.LOGOS)))
-        # The whole group centred (stretch on both sides); the rule falls where it falls in it, slightly left of the
-        # band's middle, as the Ministry's and the EU's logos together are wider than the EDIH-DIGIMAT wordmark.
+        # The logo row centred (stretch on both sides); its logos' spacing is the logolink's own.
         row = QHBoxLayout()
         row.setSpacing(Style.CONST_MARK_GAP)
         row.addStretch(1)
         for name, height in self.LOGOS:
-            if name is None:
-                row.addWidget(Hairline(vertical=True, length=rule, color=line))
-                continue
-            # The traced outlines are curves: nothing in them is grid-fitted (mark_right 0).
-            row.addWidget(Svg_Image_Cls(name, height, 0.0))
+            # The logolink's outlines are drawn as delivered: nothing in them is grid-fitted (mark_right 0).
+            row.addWidget(Svg_Image_Cls(name, height, 0.0, window=self.LOGO_ROW))
         row.addStretch(1)
         self.box.addLayout(row)
 

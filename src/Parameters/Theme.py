@@ -150,14 +150,14 @@ CONST_VIEWPORT_TEXT = CONST_INK
 #   Unit [string] (hex colour)
 CONST_LEGEND_MARK   = '#FFFFFF'
 
-# The funding band (at the foot of the window, and the architecture diagram's band): the purple, carrying the white
-# institutional logos, white rules, the window's pixel motif in white, and the diagram's disclaimer in white (9.15:1).
+# The funding band (at the foot of the window, and the README's funding row): the purple, carrying the white
+# logolink and the pixel motif in white; a rule or a text on the purple is white too (9.15:1).
 #   Unit [string] (hex colour)
 CONST_BAND          = CONST_INK
 CONST_BAND_LINE     = '#FFFFFF'
 CONST_BAND_TEXT     = '#FFFFFF'
-# The band's rules and the diagram's disclaimer are white at an opacity, so the rules are a whisper and the
-# disclaimer stays secondary to the logos (the logos are solid white).
+# A rule or a text on the band is white at an opacity, so a rule is a whisper and a text stays secondary to the
+# logos (the logos are solid white). The window's band and the README's row carry neither.
 #   Unit [float] (0..1)
 CONST_BAND_LINE_ALPHA = 0.20
 CONST_BAND_TEXT_ALPHA = 0.76
