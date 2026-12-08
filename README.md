@@ -9,7 +9,7 @@
 
 *The camera sees, the model describes.*
 
-[![The AnyScan video's thumbnail: the words OK or NOK in purple beside a hand holding a mounting plate with brown stains over the lit green table, and a purple play mark with the words Watch the video](images/anyscan-video.webp)](https://www.youtube.com/@RomanParak/videos)
+[![The AnyScan video's thumbnail: the words OK or NOK in purple beside a hand holding a mounting plate with brown stains over the lit green table, and a purple play mark with the words Watch the video](images/anyscan-video.webp)](https://www.youtube.com/watch?v=FgteXExB64g&feature=youtu.be)
 
 **Figure 1:** The AnyScan video on YouTube: the station, each step and a plate judged NOK.
 
